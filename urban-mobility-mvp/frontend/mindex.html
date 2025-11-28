@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Urban Mobility Command Center</title>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <!-- Icons -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <style>
+    :root {
+      --bg-dark: #020617;
+      --bg-card: #0b1220;
+      --bg-card-soft: #111827;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --danger: #f97373;
+      --success: #4ade80;
+      --text-main: #e5e7eb;
+      --text-soft: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #1f2937, #020617 55%);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: linear-gradient(90deg, #020617, #0b1220);
+      border-bottom: 1px solid #1f2937;
+      box-shadow: 0 12px 25px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+      position: relative;
+    }
+
+    header .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    header .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    header .right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    header .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      height: calc(100vh - 64px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      padding: 18px;
+      background: rgba(2, 6, 23, 0.98);
+      border-right: 1px solid #111827;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid #1f2937;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .card-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+    }
+
+    .card-value {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .card-sub {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .card.accent {
+      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2);
+    }
+
+    .card.danger .card-value {
+      color: var(--danger);
+    }
+
+    .card.success .card-value {
+      color: var(--success);
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #111827;
+      font-size: 11px;
+      color: var(--text-soft);
+      border: 1px solid #1f2937;
+    }
+
+    /* Vehicle list */
+    .vehicle-list {
+      flex: 1;
+      background: var(--bg-card-soft);
+      border-radius: 14px;
+      padding: 10px;
+      border: 1px solid #111827;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .vehicle-list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: #020617;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      padding: 6px 26px 6px 10px;
+      color: var(--text-main);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .search-box i {
+      position: absolute;
+      right: 8px;
+      top: 7px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .vehicle-items {
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      max-height: 100%;
+    }
+
+    .vehicle-item {
+      padding: 7px 8px;
+      border-radius: 10px;
+      background: #020617;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.15s, border 0.15s, transform 0.05s;
+    }
+
+    .vehicle-item:hover {
+      background: #030712;
+      transform: translateY(-1px);
+    }
+
+    .vehicle-item.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+
+    .vehicle-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .vehicle-id {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .vehicle-meta {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .speed-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .speed-normal {
+      background: rgba(34, 197, 94, 0.1);
+      color: #22c55e;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .speed-medium {
+      background: rgba(234, 179, 8, 0.1);
+      color: #eab308;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+    }
+
+    .speed-high {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f97373;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    /* Map container */
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+
+    .map-wrapper {
+      position: relative;
+    }
+
+    .floating-legend {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11px;
+      border: 1px solid #111827;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+    }
+
+    .floating-legend h4 {
+      margin: 0 0 5px 0;
+      font-size: 11px;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .dot-normal {
+      background: #22c55e;
+    }
+
+    .dot-medium {
+      background: #eab308;
+    }
+
+    .dot-high {
+      background: #f97373;
+    }
+
+    .legend-row span {
+      color: var(--text-soft);
+    }
+
+    .refresh-badge {
+      margin-top: 4px;
+      font-size: 10px;
+      color: #6b7280;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 100%;
+        grid-template-rows: 320px minmax(0, 1fr);
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid #111827;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <i class="fa-solid fa-bus-simple" style="color:#38bdf8;"></i>
+      Urban Mobility Command Center
+      <span class="badge">Real-time · Prototype</span>
+    </div>
+    <div class="right">
+      <span class="dot"></span>
+      Backend: <span id="backendStatus">Connecting…</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">Network Snapshot</div>
+        <div class="cards">
+          <div class="card accent">
+            <div class="card-label">Active Vehicles</div>
+            <div class="card-value" id="statActive">0</div>
+            <div class="card-sub">Streaming from simulator</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Average Speed</div>
+            <div class="card-value" id="statAvgSpeed">0 km/h</div>
+            <div class="card-sub">Across all live vehicles</div>
+          </div>
+          <div class="card danger">
+            <div class="card-label">Overspeeding</div>
+            <div class="card-value" id="statOverspeed">0</div>
+            <div class="card-sub">> 50 km/h</div>
+          </div>
+          <div class="card success">
+            <div class="card-label">Healthy Routes</div>
+            <div class="card-value" id="statHealthy">0</div>
+            <div class="card-sub">Within safe range</div>
+          </div>
+        </div>
+
+        <div class="pill-row">
+          <div class="pill"><i class="fa-solid fa-location-crosshairs"></i> Live GPS</div>
+          <div class="pill"><i class="fa-solid fa-clock-rotate-left"></i> Refresh 3s</div>
+          <div class="pill"><i class="fa-solid fa-shield"></i> Demo Safe</div>
+        </div>
+      </div>
+
+      <div class="vehicle-list">
+        <div class="vehicle-list-header">
+          <span class="section-title" style="margin-bottom:0;">Fleet Explorer</span>
+          <span id="listCount" style="font-size:11px;color:var(--text-soft);"></span>
+        </div>
+
+        <div class="search-box">
+          <input id="searchInput" placeholder="Search by vehicle id…" />
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </div>
+
+        <div class="vehicle-items" id="vehicleItems">
+          <!-- dynamically added -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAP AREA -->
+    <div class="map-wrapper">
+      <div id="map"></div>
+
+      <div class="floating-legend">
+        <h4>Speed Legend</h4>
+        <div class="legend-row">
+          <div class="legend-dot dot-normal"></div>
+          <span>0–30 km/h · normal</span>
+        </div>
+        <div class="legend-row">
+          <div class="legend-dot dot-medium"></div>
+          <span>30–50 km/h · busy</span>
+        </div>
+        <div class="legend-row">
+          <div class="legend-dot dot-high"></div>
+          <span>{">"} 50 km/h · overspeed</span>
+        </div>
+        <div class="refresh-badge">
+          Updated every <strong>3 seconds</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Main Dashboard Logic -->
+  <script>
+    const API_URL = "http://localhost:4000/api/vehicles";
+
+    // MAP SETUP
+    const map = L.map("map").setView([17.385044, 78.486671], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const normalIcon = new L.Icon({
+      iconUrl: "https://cdn-icons-png.flaticon.com/512/744/744465.png",
+      iconSize: [26, 26],
+      iconAnchor: [13, 26],
+      popupAnchor: [0, -24]
+    });
+
+    const fastIcon = new L.Icon({
+      iconUrl: "https://cdn-icons-png.flaticon.com/512/149/149060.png",
+      iconSize: [26, 26],
+      iconAnchor: [13, 26],
+      popupAnchor: [0, -24]
+    });
+
+    const markers = {}; // vehicleId -> marker
+    let latestVehicles = [];
+
+    async function fetchVehicles() {
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        latestVehicles = data;
+        document.getElementById("backendStatus").textContent = "Online";
+
+        updateStats(data);
+        updateMapMarkers(data);
+        updateVehicleList(data);
+      } catch (err) {
+        console.error("API error:", err);
+        document.getElementById("backendStatus").textContent = "Offline";
+      }
+    }
+
+    function updateStats(data) {
+      const count = data.length;
+      document.getElementById("statActive").textContent = count;
+
+      if (count === 0) {
+        document.getElementById("statAvgSpeed").textContent = "0 km/h";
+        document.getElementById("statOverspeed").textContent = "0";
+        document.getElementById("statHealthy").textContent = "0";
+        return;
+      }
+
+      let sumSpeed = 0;
+      let overspeed = 0;
+      data.forEach(v => {
+        sumSpeed += v.speed || 0;
+        if (v.speed > 50) overspeed++;
+      });
+
+      const avg = Math.round(sumSpeed / count);
+      document.getElementById("statAvgSpeed").textContent = avg + " km/h";
+      document.getElementById("statOverspeed").textContent = overspeed;
+      document.getElementById("statHealthy").textContent = count - overspeed;
+    }
+
+    function getSpeedClass(speed) {
+      if (speed <= 30) return "speed-normal";
+      if (speed <= 50) return "speed-medium";
+      return "speed-high";
+    }
+
+    function updateMapMarkers(data) {
+      data.forEach(v => {
+        const pos = [v.lat, v.lng];
+        const isFast = v.speed > 50;
+        const icon = isFast ? fastIcon : normalIcon;
+        const label = `
+          <b>${v.vehicleId}</b><br/>
+          Speed: ${v.speed} km/h<br/>
+          Lat: ${v.lat.toFixed(4)}, Lng: ${v.lng.toFixed(4)}<br/>
+          Time: ${new Date(v.timestamp).toLocaleTimeString()}
+        `;
+
+        if (!markers[v._id]) {
+          const m = L.marker(pos, { icon }).addTo(map).bindPopup(label);
+          m.on("click", () => {
+            highlightVehicleInList(v._id);
+          });
+          markers[v._id] = m;
+        } else {
+          markers[v._id].setLatLng(pos);
+          markers[v._id].setIcon(icon);
+          markers[v._id].setPopupContent(label);
+        }
+      });
+    }
+
+    function updateVehicleList(data) {
+      const container = document.getElementById("vehicleItems");
+      container.innerHTML = "";
+      const term = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      const filtered = data.filter(v =>
+        v.vehicleId.toLowerCase().includes(term)
+      );
+
+      document.getElementById("listCount").textContent =
+        filtered.length + " vehicles";
+
+      filtered.forEach(v => {
+        const div = document.createElement("div");
+        div.className = "vehicle-item";
+        div.dataset.id = v._id;
+
+        const meta = document.createElement("div");
+        meta.className = "vehicle-main";
+
+        const title = document.createElement("div");
+        title.className = "vehicle-id";
+        title.textContent = v.vehicleId;
+
+        const sub = document.createElement("div");
+        sub.className = "vehicle-meta";
+        sub.textContent =
+          "Lat " +
+          v.lat.toFixed(4) +
+          " · Lng " +
+          v.lng.toFixed(4) +
+          " · " +
+          new Date(v.timestamp).toLocaleTimeString();
+
+        meta.appendChild(title);
+        meta.appendChild(sub);
+
+        const speed = document.createElement("div");
+        speed.className = "speed-badge " + getSpeedClass(v.speed);
+        speed.textContent = v.speed + " km/h";
+
+        div.appendChild(meta);
+        div.appendChild(speed);
+
+        div.addEventListener("click", () => {
+          map.setView([v.lat, v.lng], 15, { animate: true });
+          if (markers[v._id]) {
+            markers[v._id].openPopup();
+          }
+          highlightVehicleInList(v._id);
+        });
+
+        container.appendChild(div);
+      });
+    }
+
+    function highlightVehicleInList(id) {
+      const items = document.querySelectorAll(".vehicle-item");
+      items.forEach(el => {
+        if (el.dataset.id === id) el.classList.add("active");
+        else el.classList.remove("active");
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", () => {
+      updateVehicleList(latestVehicles);
+    });
+
+    // Start polling
+    fetchVehicles();
+    setInterval(fetchVehicles, 3000);
+  </script>
+</body>
+</html>

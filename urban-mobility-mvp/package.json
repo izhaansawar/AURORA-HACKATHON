@@ -1,0 +1,22 @@
+{
+  "name": "urban-mobility-solution",
+  "version": "1.0.0",
+  "description": "Comprehensive solution for urban commuting and public transport challenges",
+  "scripts": {
+    "install:all": "cd server && npm install && cd ../frontend && npm install",
+    "dev:server": "cd server && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "simulate": "cd server && npm run simulate",
+    "seed": "cd server && npm run seed",
+    "start": "echo 'Please run: npm run dev:server (terminal 1), npm run simulate (terminal 2), npm run dev:frontend (terminal 3)'"
+  },
+  "keywords": [
+    "urban-mobility",
+    "public-transport",
+    "real-time-tracking",
+    "commuting"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+

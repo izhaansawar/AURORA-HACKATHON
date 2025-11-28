@@ -1,0 +1,11 @@
+.leaflet-container {
+  width: 100%;
+  height: 100vh;
+  z-index: 1;
+}
+
+#root, body, html {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
